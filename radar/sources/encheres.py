@@ -62,15 +62,16 @@ class Stocklear(Source):
 
 class MoniteurDesVentes(Source):
     nom, libelle = "moniteur", "Moniteur des ventes"
-    _rayons = ("251/maison", "252/loisirs", "253/mode", "225/son-and-image", "226/informatique",
-               "227/telephonie", "230/outils")
+    # Les grands rayons n'affichent aucun lot : ils mènent aux sous-rayons.
+    _rayons = ("250/vehicules", "251/maison", "252/loisirs", "253/mode", "225/son-and-image",
+               "226/informatique", "227/telephonie", "230/outils")
 
     def depart(self, options):
         return [f"https://www.moniteurdesventes.com/fr/c/{r}" for r in options.get("rayons", self._rayons)]
 
     def lire(self, page: Page) -> Lecture:
-        offres = []
-        for bloc in page.html.css('div[id^="lot-"]'):
+        doc, offres = page.html, []
+        for bloc in doc.css('div[id^="lot-"]'):
             url, titre = bloc.css('a[href*="/l/"]::attr(href)').get(), bloc.css("h3 *::text, h3::text").getall()
             texte = " ".join(bloc.xpath(".//text()[not(ancestor::h3)]").getall())
             prix = re.search(r"(\d[\d\s\u00a0\u202f]*(?:,\d{2})?)\s*€", texte)
@@ -80,7 +81,10 @@ class MoniteurDesVentes(Source):
                 source=self.nom, ref=bloc.attrib["id"].removeprefix("lot-"),
                 titre=" ".join("".join(titre).split())[:300], url=urljoin(page.url, url),
                 prix=centimes(prix[1]), genre=ENCHERE, fin=date_francaise(texte)))
-        return Lecture(offres=offres)
+        rayons = [] if offres else sorted({
+            urljoin(page.url, u) for u in doc.css('a[href*="/fr/c/"]::attr(href)').getall()
+            if re.fullmatch(r"/fr/c/\d+/[a-z0-9-]+", u)})
+        return Lecture(offres=offres, liens=rayons)
 
 
 class Agorastore(Source):

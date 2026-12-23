@@ -14,11 +14,14 @@ python3 -m venv .venv
 .venv/bin/radar top
 ```
 
+**Site web :** `.venv/bin/radar site`, puis voir [comment l'ouvrir](docs/site.md).
+
 `radar --help` liste toutes les commandes. Tout se règle dans `reglages.toml`.
 
 ## Fiches
 
 - [Installation sur le serveur et Telegram](docs/installation.md)
+- [Site web](docs/site.md)
 - [Sources lues et sources écartées](docs/sources.md)
 - [Fichiers CSV](docs/imports-csv.md)
 - [Marge et Flip Score](docs/calcul.md)

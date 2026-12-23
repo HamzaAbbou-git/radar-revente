@@ -97,26 +97,30 @@ def lire_achats(chemin: str | Path) -> tuple[list[Offre], list[str]]:
     return _trier(_lignes(chemin, {"titre", "prix"}), convertir)
 
 
+def valider_revente(x: dict[str, str], canaux: set[str]) -> dict:
+    """Transforme une saisie (CSV ou site) en relevé. ValueError explique ce qui ne va pas."""
+    cle = _ean(x["ean"]) if x.get("ean") else x.get("cle", "")
+    if not re.fullmatch(r"\d{13}|[a-z0-9_-]+:.+", cle):
+        raise ValueError("il faut un ean, ou une cle comme gifi:000000000000014525")
+    canal = _simple(x.get("canal", ""))
+    if canal not in canaux:
+        raise ValueError(f"canal inconnu : « {x.get('canal', '')} » (connus : {', '.join(sorted(canaux))})")
+    statut = _simple(x.get("statut", ""))
+    if statut not in (VENDU, ESTIME):
+        raise ValueError("statut attendu : vendu (vente conclue) ou estime")
+    jours = x.get("jours_vente", "")
+    if jours and not re.fullmatch(r"[0-9]{1,4}", jours):
+        raise ValueError(f"jours_vente illisible : « {jours} »")
+    return {"cle": cle, "canal": canal, "prix": _prix(x.get("prix_revente", "")), "statut": statut,
+            "observe_le": _date(x.get("date", "")), "jours_vente": int(jours) if jours else None,
+            "note": x.get("note", "")}
+
+
 def lire_reventes(chemin: str | Path, canaux: set[str]) -> tuple[list[dict], list[str]]:
     """Une ligne sans prix_revente est ignorée : elle vient d'une liste « à vérifier » non remplie."""
-    def convertir(x: dict[str, str]) -> dict:
-        cle = _ean(x["ean"]) if x.get("ean") else x.get("cle", "")
-        if not re.fullmatch(r"\d{13}|[a-z0-9_-]+:.+", cle):
-            raise ValueError("il faut un ean, ou une cle comme gifi:000000000000014525")
-        canal = _simple(x["canal"])
-        if canal not in canaux:
-            raise ValueError(f"canal inconnu : « {x['canal']} » (connus : {', '.join(sorted(canaux))})")
-        statut = _simple(x["statut"])
-        if statut not in (VENDU, ESTIME):
-            raise ValueError("statut attendu : vendu (vente conclue) ou estime")
-        jours = x.get("jours_vente", "")
-        if jours and not jours.isdecimal():
-            raise ValueError(f"jours_vente illisible : « {jours} »")
-        return {"cle": cle, "canal": canal, "prix": _prix(x["prix_revente"]), "statut": statut,
-                "observe_le": _date(x.get("date", "")), "jours_vente": int(jours) if jours else None,
-                "note": x.get("note", "")}
     lignes = _lignes(chemin, {"canal", "prix_revente", "statut"})
-    return _trier([(n, x) for n, x in lignes if x.get("prix_revente")], convertir)
+    return _trier([(n, x) for n, x in lignes if x.get("prix_revente")],
+                  lambda x: valider_revente(x, canaux))
 
 
 COLONNES_A_VERIFIER = ["ean", "cle", "titre", "prix_achat", "source", "url",

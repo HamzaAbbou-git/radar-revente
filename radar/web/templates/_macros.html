@@ -1,0 +1,22 @@
+{% macro saisie(p, retour='') %}
+<form class="saisie" method="post" action="{{ url_for('ajouter_revente', pid=p.id) }}">
+  {% if retour %}<input type="hidden" name="retour" value="{{ retour }}">{% endif %}
+  <label>Revente (€)<input name="prix_revente" inputmode="decimal" required autocomplete="off"></label>
+  <label>Où<select name="canal">{% for c in canaux %}<option value="{{ c }}">{{ c|capitalize }}</option>{% endfor %}</select></label>
+  <label>Origine<select name="statut"><option value="estime">Estimation</option><option value="vendu">Vente conclue</option></select></label>
+  <label>Vendu en (jours)<input name="jours_vente" inputmode="numeric" pattern="[0-9]{1,4}" autocomplete="off"></label>
+  <button>Enregistrer</button>
+</form>
+{% endmacro %}
+
+{% macro pages(page, suite, args={}) %}
+{% if page > 1 or suite %}
+<p class="pages">
+  {% if page > 1 %}<a href="{{ url_for(request.endpoint, page=page - 1, **args) }}">Page précédente</a>{% endif %}
+  <span>Page {{ page }}</span>
+  {% if suite %}<a href="{{ url_for(request.endpoint, page=page + 1, **args) }}">Page suivante</a>{% endif %}
+</p>
+{% endif %}
+{% endmacro %}
+
+{% macro lien(p, texte) %}{% if p.url is web %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer">{{ texte }}</a>{% endif %}{% endmacro %}

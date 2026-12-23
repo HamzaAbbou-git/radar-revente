@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_macros.html" import lien with context %}
+{% block titre %}Top 10{% endblock %}
+{% block contenu %}
+<h1>Les meilleurs achats du moment</h1>
+<p class="discret">{{ r.examines }} produits achetables examinés, dont {{ r.sans_revente }} sans prix de revente connu.</p>
+{% if r.affaires %}
+<ol class="affaires">
+{% for a in r.affaires %}{% set p = a.produit %}{% set m = a.marge %}
+  <li>
+    <div class="note" title="Flip Score">{{ m.score }}<small>/100</small></div>
+    <div class="corps">
+      <h2><a href="{{ url_for('produit', pid=p.id) }}">{{ p.titre }}</a></h2>
+      <p>Acheter <strong>{{ p.prix|euros }}</strong> chez {{ p.enseigne or p.source|source }}
+        {%- if p.genre == 'catalogue' %}, en magasin{% elif not a.livraison_connue %}, livraison non comptée{% endif %}
+        {%- if p.en_stock is none %}, stock inconnu{% endif %}. {{ lien(p, "Voir l'offre") }}</p>
+      <p>Revendre <strong>{{ m.revente.prix|euros }}</strong> sur {{ m.revente.canal|capitalize }}
+        <span class="etiquette {{ m.revente.statut }}">{{ 'Vendu' if m.revente.statut == 'vendu' else 'Estimation à confirmer' }}</span>
+        <span class="discret">{% if m.revente.jours is not none %}environ {{ '%g'|format(m.revente.jours) }} j{% else %}délai inconnu{% endif %}</span></p>
+    </div>
+    <div class="gain"><strong>+{{ m.net|euros }}</strong><span class="discret">{{ m.roi|pct }} du coût</span></div>
+  </li>
+{% endfor %}
+</ol>
+{% elif not r.examines %}
+<p class="vide">Aucun produit récent dans la base. Lance une collecte depuis la page <a href="/sources">Sources</a>.</p>
+{% else %}
+<p class="vide">Aucune affaire à afficher : il faut des prix de revente. Ajoute-les dans <a href="/a-verifier">À vérifier</a>.</p>
+{% endif %}
+{% endblock %}

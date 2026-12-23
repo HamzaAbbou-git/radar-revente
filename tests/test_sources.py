@@ -118,6 +118,12 @@ def test_moniteur():
     assert o.url == "https://www.moniteurdesventes.com/fr/l/9-aerateur"
 
 
+def test_moniteur_grand_rayon_mene_aux_sous_rayons():
+    r = lire("moniteur", "https://www.moniteurdesventes.com/fr/c/251/maison",
+             '<a href="/fr/c/212/electromenager">x</a><a href="/fr/c/212/electromenager?page=2">y</a>')
+    assert r.liens == ["https://www.moniteurdesventes.com/fr/c/212/electromenager"]
+
+
 def test_date_francaise_passe_a_l_annee_suivante():
     assert date_francaise("3 janvier | 18:26", datetime(2026, 12, 23)) == datetime(2027, 1, 3, 17, 26)
     assert date_francaise("31 février | 10:00", datetime(2026, 2, 1)) is None

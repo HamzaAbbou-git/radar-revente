@@ -14,6 +14,7 @@ Robot Python (Crawlee) à usage personnel. Hamza n'est pas développeur : répon
 - `radar/base.py` : SQLite via SQLAlchemy Core, dates en UTC
 - `radar/calcul.py`, `radar/top.py` : marge, note, classement
 - `radar/imports.py`, `radar/telegram.py`, `radar/cli.py`
+- `radar/web/` : site local (Flask), sans mot de passe, donc toujours sur 127.0.0.1
 
 ## Règles
 

@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% from "_macros.html" import saisie, lien with context %}
+{% block titre %}{{ p.titre }}{% endblock %}
+{% block contenu %}
+<h1>{{ p.titre }}</h1>
+<dl>
+  <div><dt>{{ "Mise à prix ou enchère" if p.genre == 'enchere' else "Prix d'achat" }}</dt><dd>{{ p.prix|euros if p.prix is not none else 'Non affiché' }}</dd></div>
+  {% if p.ancien_prix %}<div><dt>Prix barré annoncé</dt><dd>{{ p.ancien_prix|euros }}</dd></div>{% endif %}
+  <div><dt>Source</dt><dd>{{ p.source|source }}{% if p.enseigne %}, {{ p.enseigne }}{% endif %}</dd></div>
+  <div><dt>Stock en ligne</dt><dd>{{ 'Inconnu' if p.en_stock is none else 'Disponible' if p.en_stock else 'Épuisé' }}</dd></div>
+  <div><dt>Code-barres</dt><dd>{{ p.eans|join(', ') or 'Inconnu' }}</dd></div>
+  <div><dt>Dernière lecture</dt><dd>{{ p.vu_dernier|moment }}</dd></div>
+</dl>
+<p>{{ lien(p, "Voir l'offre") }}</p>
+{% if marge %}
+<p class="bilan">Sur {{ marge.revente.canal|capitalize }}, revente à {{ marge.revente.prix|euros }} : gain net <strong>{{ marge.net|euros }}</strong>, note <strong>{{ marge.score }}/100</strong>.</p>
+{% endif %}
+<h2>Ajouter un prix de revente</h2>
+{{ saisie(p) }}
+{% if releves %}
+<h2>Prix de revente connus</h2>
+<div class="tableau"><table>
+<tr><th>Date</th><th>Canal</th><th>Prix</th><th>Origine</th><th>Délai</th><th></th></tr>
+{% for r in releves %}<tr><td>{{ r.observe_le.strftime('%d/%m/%Y') }}</td><td>{{ r.canal|capitalize }}</td><td>{{ r.prix|euros }}</td>
+<td>{{ 'Vendu' if r.statut == 'vendu' else 'Estimation' }}</td><td>{{ r.jours_vente ~ ' j' if r.jours_vente is not none }}</td>
+<td><form method="post" action="{{ url_for('supprimer_revente', pid=p.id, rid=r.id) }}"><button class="second">Supprimer</button></form></td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% if p.historique %}
+<h2>Historique du prix d'achat</h2>
+<div class="tableau"><table><tr><th>Depuis le</th><th>Prix</th></tr>
+{% for h in p.historique|reverse %}<tr><td>{{ h.vu_le|moment }}</td><td>{{ h.prix|euros }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titre %}Sources{% endblock %}
+{% block contenu %}
+<h1>Sources</h1>
+<form class="filtre" method="post" action="{{ url_for('collecter') }}">
+  <label>Source<select name="source"><option value="">Toutes, l'une après l'autre</option>
+    {% for nom, libelle, etat, nombre in etats %}<option value="{{ nom }}">{{ libelle }}</option>{% endfor %}</select></label>
+  <label>Pages par source<input type="number" name="pages" value="{{ [10, pages_max]|min }}" min="1" max="{{ pages_max }}" required></label>
+  <button{% if collecteur.en_cours %} disabled{% endif %}>Lancer la collecte</button>
+</form>
+<p class="discret">Le robot lit lentement. Avec 10 pages, compte environ une minute par source ; avec 200, environ 20 minutes pour les plus grandes.</p>
+<div class="tableau"><table>
+<tr><th>Source</th><th>État</th><th>Dernière lecture</th><th>Produits</th><th></th></tr>
+{% for nom, libelle, etat, nombre in etats %}
+<tr><td>{{ libelle }}</td>
+<td>{% if not etat %}Jamais lue{% else %}<span class="etiquette {{ etat.statut }}">{{ {'ok': 'Lue', 'pause': 'Pause', 'refus': 'Refus', 'erreur': 'Erreur'}[etat.statut] }}</span> <span class="discret">{{ etat.message }}</span>{% endif %}</td>
+<td>{{ etat.dernier_passage|moment if etat }}</td><td>{{ nombre }}</td>
+<td>{% if etat and etat.statut == 'refus' %}<form method="post" action="{{ url_for('reactiver', nom=nom) }}"><button class="second">Réactiver</button></form>{% endif %}</td></tr>
+{% endfor %}
+</table></div>
+{% endblock %}

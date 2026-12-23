@@ -135,6 +135,20 @@ def telegram_chat_(args, base: Base, reglages: Reglages) -> int:
     return 0
 
 
+def site_(args, base: Base, reglages: Reglages) -> int:
+    from waitress import serve
+
+    from .web import creer_site
+    print(f"Site ouvert sur http://localhost:{args.port} (Ctrl+C pour arrêter). Accès : docs/site.md", flush=True)
+    try:
+        # 127.0.0.1 : le site n'a pas de mot de passe, il ne doit pas être visible d'Internet.
+        serve(creer_site(base, reglages, args.reglages), host="127.0.0.1", port=args.port, threads=4)
+    except OSError as e:
+        print(f"Impossible d'ouvrir le port {args.port} ({e.strerror}). Essaie --port 8766.", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     analyseur = argparse.ArgumentParser(prog="radar", description="Repère des produits à revendre.")
     analyseur.add_argument("--reglages", default="reglages.toml")
@@ -159,6 +173,8 @@ def main(argv: list[str] | None = None) -> int:
     for nom, aide in (("importer-achats", "ajouter des prix d'achat depuis un CSV"),
                       ("importer-reventes", "ajouter des prix de revente depuis un CSV")):
         commande(nom, importer_, aide).add_argument("fichier")
+    c = commande("site", site_, "ouvrir le site web, visible seulement depuis ce serveur")
+    c.add_argument("--port", type=int, default=8765)
     commande("etat", etat_, "état de chaque source")
     commande("reactiver", reactiver_, "relire une source qui avait refusé").add_argument("source")
     commande("telegram-chat", telegram_chat_, "trouver le numéro à mettre dans TELEGRAM_CHAT_ID")

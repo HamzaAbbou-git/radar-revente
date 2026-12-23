@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titre %}{% endblock %} · RadarRevente</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <a class="marque" href="/">RadarRevente</a>
+  <nav>
+    {% for adresse, nom in [('/', 'Top 10'), ('/a-verifier', 'À vérifier'), ('/encheres', 'Enchères'), ('/sources', 'Sources')] %}
+    <a href="{{ adresse }}"{% if request.path == adresse %} aria-current="page"{% endif %}>{{ nom }}</a>
+    {% endfor %}
+  </nav>
+</header>
+<main>
+{% if collecteur.en_cours %}<p class="avis">Collecte en cours : {{ collecteur.nom|source }}.</p>{% endif %}
+{% for genre, texte in get_flashed_messages(with_categories=true) %}
+<p class="avis {{ genre }}" role="status">{{ texte }}</p>
+{% endfor %}
+{% block contenu %}{% endblock %}
+</main>
+</body>
+</html>

@@ -71,6 +71,10 @@ def maintenant() -> datetime:
 class Base:
     def __init__(self, url: str) -> None:
         self.moteur = sa.create_engine(url)
+        if self.moteur.dialect.name == "sqlite":
+            # Permet de consulter le site pendant qu'une collecte écrit.
+            with self.moteur.connect() as cx:
+                cx.exec_driver_sql("PRAGMA journal_mode=WAL")
         meta.create_all(self.moteur)
 
     def enregistrer(self, offres: Iterable[Offre], quand: datetime | None = None) -> int:
@@ -149,6 +153,26 @@ class Base:
         with self.moteur.connect() as cx:
             return [dict(r) for r in cx.execute(
                 sa.select(reventes).where(reventes.c.observe_le >= depuis)).mappings()]
+
+    def produit(self, pid: int) -> dict | None:
+        """Un produit, avec ses EAN et son historique daté."""
+        with self.moteur.connect() as cx:
+            p = cx.execute(sa.select(produits).where(produits.c.id == pid)).mappings().first()
+            if p is None:
+                return None
+            return {**p, "eans": list(cx.scalars(sa.select(eans.c.ean).where(eans.c.produit_id == pid))),
+                    "historique": [dict(h) for h in cx.execute(
+                        sa.select(historique.c.prix, historique.c.vu_le)
+                        .where(historique.c.produit_id == pid).order_by(historique.c.id)).mappings()]}
+
+    def reventes_de(self, cles: list[str]) -> list[dict]:
+        with self.moteur.connect() as cx:
+            return [dict(r) for r in cx.execute(sa.select(reventes).where(reventes.c.cle.in_(cles))
+                                                .order_by(reventes.c.observe_le.desc())).mappings()]
+
+    def supprimer_revente(self, rid: int) -> None:
+        with self.moteur.begin() as cx:
+            cx.execute(reventes.delete().where(reventes.c.id == rid))
 
     def noter_etat(self, source: str, statut: str, message: str = "") -> None:
         with self.moteur.begin() as cx:

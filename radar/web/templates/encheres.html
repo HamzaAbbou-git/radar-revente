@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_macros.html" import pages, lien with context %}
+{% block titre %}Enchères{% endblock %}
+{% block contenu %}
+<h1>Enchères et lots</h1>
+<p class="discret">{{ total }} lots, ceux qui finissent bientôt d'abord. Le prix est une mise à prix ou l'enchère en cours, hors frais et souvent hors TVA : le prix final sera plus élevé.</p>
+<ul class="produits">
+{% for p in lots %}
+  <li><h2><a href="{{ url_for('produit', pid=p.id) }}">{{ p.titre }}</a></h2>
+  <p><strong>{{ p.prix|euros }}</strong> <span class="discret">{{ p.source|source }} · {{ 'fin le ' ~ p.fin|moment if p.fin else 'fin non indiquée' }}</span> {{ lien(p, 'Voir le lot') }}</p></li>
+{% else %}<li class="vide">Aucune enchère récente dans la base.</li>
+{% endfor %}
+</ul>
+{{ pages(page, suite) }}
+{% endblock %}

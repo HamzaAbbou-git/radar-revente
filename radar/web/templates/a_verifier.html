@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import saisie, pages, lien with context %}
+{% block titre %}À vérifier{% endblock %}
+{% block contenu %}
+<h1>Prix de revente à trouver</h1>
+<p class="discret">Les plus fortes baisses d'abord. Un prix d'annonce n'est pas une vente : choisis « Estimation ».</p>
+<form class="filtre" method="get">
+  <label>Chercher<input type="search" name="q" value="{{ q }}" placeholder="Nom, marque ou code-barres"></label>
+  <label>Source<select name="source"><option value="">Toutes</option>
+    {% for s in choix %}<option value="{{ s }}"{% if s == source %} selected{% endif %}>{{ s|source }}</option>{% endfor %}</select></label>
+  <button class="second">Filtrer</button>
+</form>
+<p class="discret">{{ total }} produit{{ 's' if total > 1 }}</p>
+<ul class="produits">
+{% for v in lignes %}{% set p = v.produit %}
+  <li>
+    <h2><a href="{{ url_for('produit', pid=p.id) }}">{{ p.titre }}</a></h2>
+    <p><strong>{{ p.prix|euros }}</strong>
+      {% if v.baisse %}<span class="etiquette baisse">-{{ v.baisse|pct }}</span> <span class="discret">{{ v.raison }}</span>{% endif %}</p>
+    <p class="discret">{{ p.enseigne or p.source|source }} · {{ 'EAN ' ~ p.eans[0] if p.eans else 'sans code-barres' }} {{ lien(p, "Voir l'offre") }}</p>
+    {{ saisie(p, request.full_path) }}
+  </li>
+{% else %}<li class="vide">Aucun produit ici.</li>
+{% endfor %}
+</ul>
+{{ pages(page, suite, {'q': q, 'source': source}) }}
+{% endblock %}
