@@ -141,11 +141,25 @@ def site_(args, base: Base, reglages: Reglages) -> int:
     from .web import creer_site
     print(f"Site ouvert sur http://localhost:{args.port} (Ctrl+C pour arrêter). Accès : docs/site.md", flush=True)
     try:
-        # 127.0.0.1 : le site n'a pas de mot de passe, il ne doit pas être visible d'Internet.
-        serve(creer_site(base, reglages, args.reglages), host="127.0.0.1", port=args.port, threads=4)
+        # 127.0.0.1 : d'Internet, on passe par le serveur web, qui ajoute le https et l'adresse du visiteur.
+        serve(creer_site(base, reglages, args.reglages), host="127.0.0.1", port=args.port, threads=4,
+              trusted_proxy="127.0.0.1", trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"},
+              clear_untrusted_proxy_headers=True)
     except OSError as e:
         print(f"Impossible d'ouvrir le port {args.port} ({e.strerror}). Essaie --port 8766.", file=sys.stderr)
         return 1
+    return 0
+
+
+def site_code_(args, base: Base, reglages: Reglages) -> int:
+    import os
+
+    from .web import fichier_acces
+    from .web.acces import Acces
+    domaine = os.environ.get("RADAR_DOMAINE")
+    adresse = f"https://{domaine}" if domaine else "http://localhost:8765"
+    print("Lien à usage unique, valable 7 jours, pour choisir le mot de passe :")
+    print(f"{adresse}/bienvenue?code={Acces(fichier_acces(args.reglages)).nouveau_code()}")
     return 0
 
 
@@ -173,8 +187,9 @@ def main(argv: list[str] | None = None) -> int:
     for nom, aide in (("importer-achats", "ajouter des prix d'achat depuis un CSV"),
                       ("importer-reventes", "ajouter des prix de revente depuis un CSV")):
         commande(nom, importer_, aide).add_argument("fichier")
-    c = commande("site", site_, "ouvrir le site web, visible seulement depuis ce serveur")
+    c = commande("site", site_, "ouvrir le site web")
     c.add_argument("--port", type=int, default=8765)
+    commande("site-code", site_code_, "créer un lien pour choisir le mot de passe du site")
     commande("etat", etat_, "état de chaque source")
     commande("reactiver", reactiver_, "relire une source qui avait refusé").add_argument("source")
     commande("telegram-chat", telegram_chat_, "trouver le numéro à mettre dans TELEGRAM_CHAT_ID")

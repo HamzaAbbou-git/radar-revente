@@ -1,14 +1,15 @@
 """Site web local : les mêmes calculs que les commandes, avec la saisie des prix de revente."""
 
-import secrets
+import os
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from flask import Flask, abort, flash, redirect, render_template, request, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
+from werkzeug.exceptions import SecurityError
 
 from ..base import Base, maintenant
 from ..calcul import meilleure_marge, resumer_reventes
@@ -17,6 +18,7 @@ from ..modeles import ENCHERE, euros
 from ..reglages import Reglages
 from ..sources import toutes
 from ..top import cles, preparer
+from .acces import LONGUEUR_MIN, Acces, Limite
 
 PAR_PAGE = 30
 PARIS = ZoneInfo("Europe/Paris")
@@ -46,13 +48,28 @@ class Collecteur:
         return True
 
 
+def fichier_acces(chemin_reglages: str) -> Path:
+    return Path(chemin_reglages).resolve().parent / "donnees" / "acces.json"
+
+
 def creer_site(base: Base, reglages: Reglages, chemin_reglages: str = "reglages.toml") -> Flask:
     app = Flask(__name__)
-    app.secret_key = secrets.token_bytes(32)  # sert seulement aux messages affichés une fois
-    app.config["TRUSTED_HOSTS"] = ["localhost", "127.0.0.1"]
+    acces = app.extensions["acces"] = Acces(fichier_acces(chemin_reglages))
+    limite = Limite()
+    app.secret_key = acces.cle
+    app.config.update(
+        SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_NAME="radar", PERMANENT_SESSION_LIFETIME=timedelta(days=90))
+    # RADAR_DOMAINE (dans .env) est l'adresse publique, par exemple radar.exemple.fr.
+    app.config["TRUSTED_HOSTS"] = ["localhost", "127.0.0.1", *filter(None, [os.environ.get("RADAR_DOMAINE")])]
     app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
     collecteur = app.extensions["collecteur"] = Collecteur(chemin_reglages)
     sources = toutes()
+
+    @app.before_request
+    def refuser_une_autre_adresse() -> None:
+        if isinstance(request.routing_exception, SecurityError):
+            raise request.routing_exception
 
     @app.before_request
     def refuser_les_autres_sites() -> None:
@@ -62,6 +79,58 @@ def creer_site(base: Base, reglages: Reglages, chemin_reglages: str = "reglages.
             if not origine or urlsplit(origine).netloc != request.host:
                 abort(403)
 
+    @app.before_request
+    def demander_le_mot_de_passe():
+        if request.endpoint in ("static", "connexion", "se_connecter", "bienvenue", "choisir_mot_de_passe"):
+            return None
+        if session.get("version") and session["version"] == acces.version:
+            return None
+        return redirect(url_for("connexion"), 303)
+
+    def ouvrir_session() -> None:
+        session.clear()
+        session.permanent = True
+        session["version"] = acces.version
+
+    @app.get("/connexion")
+    def connexion():
+        return render_template("connexion.html", pret=bool(acces.version))
+
+    @app.post("/connexion")
+    def se_connecter():
+        if not limite.essayer(request.remote_addr):
+            flash("Trop d'essais. Réessaie dans 15 minutes.", "erreur")
+            return render_template("connexion.html", pret=True), 429
+        if not acces.verifier(request.form.get("mot_de_passe", "")):
+            flash("Mot de passe incorrect.", "erreur")
+            return render_template("connexion.html", pret=bool(acces.version)), 401
+        limite.oublier(request.remote_addr)
+        ouvrir_session()
+        return redirect("/", 303)
+
+    @app.post("/deconnexion")
+    def deconnexion():
+        session.clear()
+        return redirect(url_for("connexion"), 303)
+
+    @app.get("/bienvenue")
+    def bienvenue():
+        code = request.args.get("code", "")
+        return render_template("bienvenue.html", code=code, valable=acces.code_valable(code), minimum=LONGUEUR_MIN)
+
+    @app.post("/bienvenue")
+    def choisir_mot_de_passe():
+        code, mot = request.form.get("code", ""), request.form.get("mot_de_passe", "")
+        if len(mot) < LONGUEUR_MIN:
+            flash(f"Il faut au moins {LONGUEUR_MIN} caractères.", "erreur")
+        elif mot != request.form.get("encore", ""):
+            flash("Les deux mots de passe sont différents.", "erreur")
+        elif acces.choisir(code, mot):
+            ouvrir_session()
+            return redirect("/", 303)
+        return render_template("bienvenue.html", code=code, valable=acces.code_valable(code),
+                               minimum=LONGUEUR_MIN), 400
+
     @app.after_request
     def proteger(reponse):
         reponse.headers["Content-Security-Policy"] = (
@@ -69,6 +138,9 @@ def creer_site(base: Base, reglages: Reglages, chemin_reglages: str = "reglages.
             "base-uri 'none'; frame-ancestors 'none'")
         reponse.headers["X-Content-Type-Options"] = "nosniff"
         reponse.headers["Referrer-Policy"] = "same-origin"
+        reponse.headers["X-Robots-Tag"] = "noindex, nofollow"
+        if request.endpoint != "static":
+            reponse.headers["Cache-Control"] = "no-store"
         return reponse
 
     app.jinja_env.filters["euros"] = euros
@@ -80,7 +152,8 @@ def creer_site(base: Base, reglages: Reglages, chemin_reglages: str = "reglages.
 
     @app.context_processor
     def commun() -> dict:
-        return {"canaux": list(reglages.canaux), "collecteur": collecteur}
+        return {"canaux": list(reglages.canaux), "collecteur": collecteur,
+                "connecte": bool(session.get("version")) and session["version"] == acces.version}
 
     def retour(defaut: str) -> str:
         cible = request.form.get("retour", "")

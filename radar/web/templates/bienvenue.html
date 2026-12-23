@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titre %}Choisir un mot de passe{% endblock %}
+{% block contenu %}
+<h1>Choisis ton mot de passe</h1>
+{% if valable %}
+<p class="discret">Au moins {{ minimum }} caractères. Ce lien ne marche qu'une fois.</p>
+<form class="acces" method="post" action="{{ url_for('choisir_mot_de_passe') }}">
+  <input type="hidden" name="code" value="{{ code }}">
+  <label>Mot de passe<input type="password" name="mot_de_passe" minlength="{{ minimum }}" autocomplete="new-password" required autofocus></label>
+  <label>Encore une fois<input type="password" name="encore" minlength="{{ minimum }}" autocomplete="new-password" required></label>
+  <button>Enregistrer et entrer</button>
+</form>
+{% else %}
+<p>Ce lien n'est plus valable. Si tu as déjà un mot de passe, <a href="/connexion">connecte-toi</a> ; sinon, demande un nouveau lien.</p>
+{% endif %}
+{% endblock %}

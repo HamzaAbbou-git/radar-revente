@@ -9,14 +9,15 @@
 <body>
 <header>
   <a class="marque" href="/">RadarRevente</a>
-  <nav>
+  {% if connecte %}<nav>
     {% for adresse, nom in [('/', 'Top 10'), ('/a-verifier', 'À vérifier'), ('/encheres', 'Enchères'), ('/sources', 'Sources')] %}
     <a href="{{ adresse }}"{% if request.path == adresse %} aria-current="page"{% endif %}>{{ nom }}</a>
     {% endfor %}
   </nav>
+  <form class="sortie" method="post" action="{{ url_for('deconnexion') }}"><button class="second">Se déconnecter</button></form>{% endif %}
 </header>
 <main>
-{% if collecteur.en_cours %}<p class="avis">Collecte en cours : {{ collecteur.nom|source }}.</p>{% endif %}
+{% if connecte and collecteur.en_cours %}<p class="avis">Collecte en cours : {{ collecteur.nom|source }}.</p>{% endif %}
 {% for genre, texte in get_flashed_messages(with_categories=true) %}
 <p class="avis {{ genre }}" role="status">{{ texte }}</p>
 {% endfor %}
