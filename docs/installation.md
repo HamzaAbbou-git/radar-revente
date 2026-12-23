@@ -10,7 +10,9 @@ python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
 
-## 2. Relier Telegram
+## 2. Relier Telegram (facultatif, mis de côté pour l'instant)
+
+Sans Telegram, `.venv/bin/radar top` affiche le top 10 à l'écran.
 
 1. Dans Telegram, ouvre **@BotFather**, envoie `/newbot` et suis les questions. Il te donne un jeton.
 2. Sur le serveur : `cp .env.exemple .env && chmod 600 .env && nano .env`
@@ -27,6 +29,8 @@ python3 -m venv .venv
 0 5 * * * cd $HOME/radar-revente && .venv/bin/radar collecter >> donnees/radar.log 2>&1
 0 8 * * * cd $HOME/radar-revente && .venv/bin/radar top --envoyer >> donnees/radar.log 2>&1
 ```
+
+La deuxième ligne sert seulement si Telegram est relié.
 
 Le serveur est à l'heure de Paris. Avec les réglages de départ, chaque source prend au plus 20 minutes environ, l'une après l'autre.
 

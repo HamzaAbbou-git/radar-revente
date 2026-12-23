@@ -4,14 +4,14 @@ Une mission = une branche et une pull request.
 
 ## Prochaines missions
 
-1. **Relier Telegram et activer l'envoi de 8 h** ([installation](installation.md)).
-2. **Remplir les premiers prix de revente** : 20 à 50 produits de `radar a-verifier`.
-3. **Suivre tes achats** : prix payé, prix vendu, délai. Tes ventes deviennent des relevés `vendu`.
-4. **Régler la note** avec ces résultats.
-5. **Alerte rapide** sur une chute brutale de prix, sans attendre 8 h.
-6. **Rapprocher les produits sans EAN** (GiFi, B&M, bons plans) par leur nom, avec ta validation.
-7. **Estimer un lot entier** pour les enchères, avec un prix maximum à ne pas dépasser.
-8. **Scanner en magasin** : envoyer un code-barres au robot Telegram et recevoir la marge.
+1. **Remplir les premiers prix de revente** : 20 à 50 produits de `radar a-verifier`.
+2. **Suivre tes achats** : prix payé, prix vendu, délai. Tes ventes deviennent des relevés `vendu`.
+3. **Régler la note** avec ces résultats.
+4. **Alerte rapide** sur une chute brutale de prix, sans attendre 8 h.
+5. **Rapprocher les produits sans EAN** (GiFi, B&M, bons plans) par leur nom, avec ta validation.
+6. **Estimer un lot entier** pour les enchères, avec un prix maximum à ne pas dépasser.
+7. **Scanner en magasin** : envoyer un code-barres au robot Telegram et recevoir la marge.
+8. **Relier Telegram et activer l'envoi de 8 h** ([installation](installation.md)) : mis de côté par Hamza le 23 décembre 2026. En attendant, `radar top` affiche le top 10.
 
 ## Sites sans module, et leur autre voie
 
