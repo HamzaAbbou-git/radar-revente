@@ -1,0 +1,59 @@
+# Réglages de RadarRevente. Tout se change ici, sans toucher au code.
+
+[general]
+base = "sqlite:///donnees/radar.db"
+
+[collecte]
+secondes_entre_pages = 5     # par source, une page à la fois
+pages_max = 200              # par source et par passage
+
+# Pages de départ propres à certaines sources
+[sources.bonial]
+enseignes = ["Lidl", "Action", "Gifi", "Stokomani"]
+
+[sources.telegram]
+canaux = ["PrixaFr"]
+
+[top]
+taille = 10
+marge_min_euros = 5.0
+fraicheur_jours = 3          # un prix vu il y a plus longtemps est ignoré
+revente_valable_jours = 180  # une vente plus ancienne est ignorée
+# prix_achat_max_euros = 100
+
+[calcul]
+# Part retirée du prix de vente pour les cotisations. 0 = marge avant impôts.
+cotisations_pct = 0.0
+
+# Livraison à l'achat par source, en euros. Une source absente d'ici affiche
+# « livraison d'achat non comptée ».
+[livraison_achat]
+# lidl = 0.0
+
+# Frais de revente à la charge du vendeur PARTICULIER, relevés le 23/12/2026
+# sur des sites tiers : à confirmer sur ton compte. Un compte pro paie autre chose.
+[canaux.vinted]
+commission_pct = 0.0
+fixe = 0.0
+envoi = 0.0
+emballage = 0.5
+
+[canaux.leboncoin]
+commission_pct = 0.0
+fixe = 0.0
+envoi = 0.0
+emballage = 0.5
+
+[canaux.ebay]
+commission_pct = 0.0
+fixe = 0.0
+envoi = 0.0
+emballage = 0.5
+
+[canaux.amazon]
+commission_pct = 15.0        # plafond courant, varie selon la catégorie
+fixe = 0.99
+envoi = 5.0                  # hypothèse, à ajuster selon le poids
+emballage = 0.5
+
+# Back Market : ajoute [canaux.backmarket] avec les frais de ton contrat.
